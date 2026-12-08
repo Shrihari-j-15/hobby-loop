@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Hobby Loop college demo rules.
+// The app keeps its own demo accounts, so these rules let the app read and write
+// only its own collections. Fine for a demo; a real launch needs Firebase Auth.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{col}/{id} {
+      allow read, write: if col in ['users', 'products', 'orders', 'notifications',
+                                    'messages', 'reports', 'settings', 'photos'];
+    }
+  }
+}

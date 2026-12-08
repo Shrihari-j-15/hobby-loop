@@ -1,0 +1,7 @@
+{
+  "appId": "com.hobbyloop.app",
+  "appName": "Hobby Loop",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}
