@@ -1,7 +1,8 @@
 // Runs after `cap add android` (in GitHub Actions). It:
 // 1. copies the Firebase SDK and fonts into www/ so the app starts without internet,
 // 2. adds the camera permission for delivery photos,
-// 3. draws the app icons and splash screens, and puts the logo inside the app.
+// 3. signs every build with the same fixed key, so updates install over the old app,
+// 4. draws the app icons and splash screens, and puts the logo inside the app.
 //    If assets/ holds an image named icon.png / icon.jpg / icon.jpeg / icon.webp, that image is used.
 //    Otherwise the drawn logo in assets/logo.svg is used.
 import fs from 'node:fs';
@@ -20,6 +21,16 @@ if (!xml.includes('android.permission.CAMERA')) {
   xml = xml.replace('<uses-permission android:name="android.permission.INTERNET" />',
     '<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />');
   fs.writeFileSync(manifest, xml);
+}
+
+// Sign every build with the same key (assets/debug-keystore.b64), so a new APK installs over the old one.
+// Without this, each cloud build makes a fresh key and Android refuses the update ("package conflicts").
+fs.writeFileSync('android/app/hobbyloop-debug.keystore', Buffer.from(fs.readFileSync('assets/debug-keystore.b64', 'utf8').replace(/\s+/g, ''), 'base64'));
+const gradle = 'android/app/build.gradle';
+let g = fs.readFileSync(gradle, 'utf8');
+if (!g.includes('hobbyloop-debug.keystore')) {
+  g = g.replace(/^android \{/m, "android {\n    signingConfigs {\n        debug {\n            storeFile file('hobbyloop-debug.keystore')\n            storePassword 'android'\n            keyAlias 'androiddebugkey'\n            keyPassword 'android'\n        }\n    }");
+  fs.writeFileSync(gradle, g);
 }
 
 // Pick the logo: an uploaded picture wins over the drawn SVG.
